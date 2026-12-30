@@ -688,11 +688,19 @@
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Configuración proporcionada por el entorno (reemplaza por tu config si subes a GitHub Pages)
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'barpro-app';
+        // Configuración Firebase del proyecto barpro-b5e88
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'barpro-b5e88';
         const firebaseConfig = typeof __firebase_config !== 'undefined'
             ? JSON.parse(__firebase_config)
-            : { apiKey: "TU_API_KEY", authDomain: "TU_PROYECTO.firebaseapp.com", projectId: "TU_PROYECTO" };
+            : {
+                apiKey: "AIzaSyCghVHJ0I9WVoyWvATlu_r3U2PDZEcu66k",
+                authDomain: "barpro-b5e88.firebaseapp.com",
+                projectId: "barpro-b5e88",
+                storageBucket: "barpro-b5e88.firebasestorage.app",
+                messagingSenderId: "537354463749",
+                appId: "1:537354463749:web:1872a235ad9c901549ca6c",
+                measurementId: "G-QH4EJ3E0ZK"
+            };
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
