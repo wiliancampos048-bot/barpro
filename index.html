@@ -5,9 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0f0f12">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>BarPro | Gestión de Coctelería y Eventos</title>
+    <meta name="apple-mobile-web-app-title" content="BarPro">
+    <title>BarPro | Coctelería, Parrilla y Eventos</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -17,65 +19,455 @@
                         charcoal: { 950: '#0f0f12', 900: '#16161b', 850: '#1c1c23', 800: '#23232c', 700: '#2e2e3a' },
                         gold: { 300: '#f7de8a', 400: '#f0c850', 500: '#d4af37', 600: '#b39024' },
                         burgundy: { 400: '#a8324c', 500: '#8a243b', 600: '#6b1d2f', 700: '#4f1422' }
-                    },
-                    fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] }
+                    }
                 }
             }
         }
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-        body { background-color: #0f0f12; color: #f4f4f5; font-family: 'Inter', system-ui, sans-serif; overflow-x: hidden; }
+        body { background-color: #0f0f12; color: #f4f4f5; font-family: 'Inter', system-ui, sans-serif; }
         .luxury-card { background: linear-gradient(155deg, #1b1b22 0%, #141419 100%); border: 1px solid rgba(212, 175, 55, 0.22); }
         .gold-btn { background: linear-gradient(135deg, #f0c850 0%, #d4af37 55%, #b39024 100%); color: #0f0f12; }
         .burgundy-hero { background: linear-gradient(135deg, #6b1d2f 0%, #8a243b 48%, #3f101b 100%); border: 1px solid rgba(240, 200, 80, 0.3); }
-        .toast-show { opacity: 1 !important; transform: translate(-50%, 0) !important; }
+        .nav-active { color: #f0c850; border-top: 2px solid #f0c850; }
+        .logo-ring { box-shadow: 0 0 0 3px #0f0f12, 0 0 0 5px #d4af37, 0 12px 28px rgba(212, 175, 55, 0.22); }
     </style>
 </head>
 <body class="min-h-screen antialiased">
-    <div id="loadingScreen" class="fixed inset-0 z-50 bg-charcoal-950 flex flex-col items-center justify-center gap-3">
-        <p class="text-xs font-bold tracking-widest uppercase text-gold-400">Cargando BarPro...</p>
-    </div>
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-charcoal-950/95 border-b border-gold-500/25 px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-full bg-burgundy-600 border border-gold-400 flex items-center justify-center shrink-0 text-xs font-extrabold text-gold-300">BP</div>
+            <div class="min-w-0">
+                <p id="headerBusinessName" class="text-sm font-extrabold text-white truncate">BarPro · Willian Campos</p>
+                <p id="headerSubInfo" class="text-[10px] text-zinc-400 truncate">El Tigre, Anzoátegui · Tasa: <span id="headerRateLabel">52.00</span> Bs/USD</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button id="installAppBtn" onclick="triggerInstallPrompt()" class="hidden px-2.5 py-1.5 rounded-xl gold-btn text-[11px] font-extrabold">Instalar</button>
+            <button id="modeToggleBtn" onclick="toggleMode()" class="px-3 py-1.5 rounded-xl bg-charcoal-850 border border-gold-500/40 text-[11px] font-bold text-gold-300">
+                Acceso Dueño
+            </button>
+            <button id="logoutBtn" onclick="handleLogout()" class="hidden px-2.5 py-1.5 rounded-xl bg-burgundy-700/80 text-[11px] text-rose-100">Salir</button>
+        </div>
+    </header>
 
-    <div id="authScreen" class="hidden min-h-screen bg-charcoal-950 flex flex-col justify-center px-4 py-8">
-        <div class="w-full max-w-md mx-auto luxury-card rounded-3xl p-5 space-y-4">
-            <h1 class="text-xl font-extrabold text-center text-white">Bar<span class="text-gold-400">Pro</span></h1>
+    <!-- Main Container -->
+    <main class="max-w-lg mx-auto px-4 pt-4 pb-24 space-y-4">
+        <!-- Banner de instalación si el navegador no disparó el prompt automático -->
+        <div id="installGuideBanner" class="luxury-card rounded-2xl p-3 flex items-center justify-between gap-3 text-xs">
+            <div class="min-w-0">
+                <p class="font-bold text-gold-300">¿Quieres BarPro en tu pantalla?</p>
+                <p class="text-[11px] text-zinc-400">Android (Chrome): <b>⋮</b> → <b>Instalar</b>. iPhone (Safari): <b>Compartir</b> → <b>Agregar a inicio</b>.</p>
+            </div>
+            <button onclick="document.getElementById('installGuideBanner').classList.add('hidden')" class="text-zinc-400 px-2 shrink-0">✕</button>
+        </div>
+
+        <!-- ==================== MODO CLIENTE ==================== -->
+        <div id="clientMode" class="space-y-4">
+            <!-- Cliente: Inicio -->
+            <section id="cview-inicio" class="space-y-4">
+                <div class="burgundy-hero rounded-3xl p-4 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-16 h-16 rounded-full bg-charcoal-950/80 logo-ring flex items-center justify-center shrink-0">
+                            <svg viewBox="0 0 80 80" class="w-12 h-11" aria-hidden="true">
+                                <circle cx="40" cy="24" r="9" fill="#f2c6a0"/>
+                                <rect x="28" y="18" width="24" height="7" rx="3" fill="#0f0f12"/>
+                                <path d="M22 62 C22 45, 58 45, 58 62 Z" fill="#6b1d2f"/>
+                                <path d="M46 34 L65 21 L68 26 L49 40 Z" fill="#f0c850"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider font-extrabold text-gold-300">Coctelería & Parrilla VIP</span>
+                            <h1 class="text-xl font-extrabold text-white leading-tight">Bar<span class="text-gold-400">Pro</span> Eventos</h1>
+                            <p class="text-xs text-rose-100/85">Barras móviles, paquetes, cócteles y cortes para tu celebración.</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button onclick="switchClientView('catalogo')" class="gold-btn py-2.5 rounded-xl text-xs font-extrabold">Ver Catálogo</button>
+                        <button onclick="switchClientView('cotizador')" class="bg-charcoal-950/85 border border-gold-400/50 text-gold-300 py-2.5 rounded-xl text-xs font-extrabold">Cotizar Evento</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="luxury-card rounded-2xl p-3.5">
+                        <p class="text-[10px] uppercase text-gold-400 font-bold">Paquetes</p>
+                        <p id="cCountPackages" class="text-lg font-extrabold text-white mt-0.5">0</p>
+                        <p class="text-[11px] text-zinc-400">Combos listos</p>
+                    </div>
+                    <div class="luxury-card rounded-2xl p-3.5">
+                        <p class="text-[10px] uppercase text-gold-400 font-bold">Cortes BBQ</p>
+                        <p id="cCountCuts" class="text-lg font-extrabold text-white mt-0.5">0</p>
+                        <p class="text-[11px] text-zinc-400">Disponibles por kg</p>
+                    </div>
+                </div>
+
+                <div class="luxury-card rounded-2xl p-4 space-y-2">
+                    <h2 class="text-xs font-extrabold uppercase text-gold-400">Destacados de la casa</h2>
+                    <div id="clientHighlights" class="space-y-2 text-xs"></div>
+                </div>
+            </section>
+
+            <!-- Cliente: Catálogo -->
+            <section id="cview-catalogo" class="hidden space-y-3">
+                <div class="flex gap-1.5 overflow-x-auto pb-1">
+                    <button onclick="setCatalogFilter('todos')" data-cfilter="todos" class="cfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold gold-btn shrink-0">Todos</button>
+                    <button onclick="setCatalogFilter('paquetes')" data-cfilter="paquetes" class="cfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-charcoal-850 text-zinc-300 shrink-0">Paquetes</button>
+                    <button onclick="setCatalogFilter('servicios')" data-cfilter="servicios" class="cfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-charcoal-850 text-zinc-300 shrink-0">Servicios</button>
+                    <button onclick="setCatalogFilter('cortes')" data-cfilter="cortes" class="cfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-charcoal-850 text-zinc-300 shrink-0">Cortes</button>
+                    <button onclick="setCatalogFilter('cocteles')" data-cfilter="cocteles" class="cfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-charcoal-850 text-zinc-300 shrink-0">Cócteles</button>
+                </div>
+                <div id="clientCatalogList" class="space-y-2.5"></div>
+            </section>
+
+            <!-- Cliente: Cotizador y Reserva por WhatsApp -->
+            <section id="cview-cotizador" class="hidden space-y-3">
+                <div class="luxury-card rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-extrabold text-gold-400">Cotizador rápido de evento</h2>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] text-zinc-400 block mb-1">Invitados</label>
+                            <input id="quoteGuests" type="number" min="10" value="50" oninput="recalcQuote()" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-zinc-400 block mb-1">Fecha del evento</label>
+                            <input id="quoteDate" type="date" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        </div>
+                    </div>
+                    <input id="quoteClientName" placeholder="Tu nombre o empresa" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <input id="quoteZone" placeholder="Zona / Sector (ej. El Tigre, Guanipa)" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+
+                    <div class="space-y-1.5">
+                        <p class="text-[11px] font-bold text-zinc-300">Selección actual:</p>
+                        <div id="quoteItemsList" class="space-y-1.5 text-xs text-zinc-300"></div>
+                    </div>
+
+                    <div class="bg-charcoal-950 rounded-2xl p-3 border border-gold-500/30 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] uppercase text-zinc-400">Total estimado</p>
+                            <p id="quoteTotalUsd" class="text-lg font-extrabold text-gold-400">$0.00</p>
+                        </div>
+                        <p id="quoteTotalBs" class="text-xs font-bold text-zinc-300">Bs. 0,00</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="clearQuote()" class="py-2.5 rounded-xl bg-charcoal-850 border border-zinc-700 text-xs font-bold text-zinc-300">Limpiar</button>
+                        <button onclick="sendQuoteWhatsApp()" class="gold-btn py-2.5 rounded-xl text-xs font-extrabold">Enviar por WhatsApp</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Cliente: Info / Contacto -->
+            <section id="cview-info" class="hidden space-y-3">
+                <div class="luxury-card rounded-2xl p-4 space-y-2 text-sm">
+                    <h2 class="text-sm font-extrabold text-gold-400">Información y reservas</h2>
+                    <p id="cInfoBusiness" class="font-bold text-white"></p>
+                    <p id="cInfoCity" class="text-xs text-zinc-400"></p>
+                    <p class="text-xs text-zinc-300 pt-1">WhatsApp de reservas: <span id="cInfoPhone" class="text-gold-300 font-bold"></span></p>
+                    <p class="text-xs text-zinc-400">Se recomienda reservar con anticipación para asegurar disponibilidad de barra y cortes.</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== LOGIN DUEÑO ==================== -->
+        <div id="ownerAuthBox" class="hidden luxury-card rounded-3xl p-5 space-y-4">
+            <div class="text-center space-y-1">
+                <h2 class="text-lg font-extrabold text-white">Acceso <span class="text-gold-400">Bartender / Dueño</span></h2>
+                <p class="text-xs text-zinc-400">Crea tu cuenta o entra para gestionar tu negocio y catálogo</p>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 bg-charcoal-950 p-1 rounded-2xl border border-zinc-800">
+                <button id="tabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs font-bold gold-btn">Iniciar sesión</button>
+                <button id="tabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs font-bold text-zinc-400">Registrarse</button>
+            </div>
             <div id="authErrorBox" class="hidden rounded-xl bg-burgundy-700/70 border border-burgundy-400/60 px-3 py-2 text-xs text-rose-100"></div>
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-3">
-                <input type="email" id="loginEmail" required placeholder="Correo electrónico" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-                <input type="password" id="loginPassword" required placeholder="Contraseña" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-                <button type="submit" id="loginSubmitBtn" class="w-full gold-btn font-extrabold py-3 rounded-xl text-sm">Entrar a mi negocio</button>
+                <input type="email" id="loginEmail" required placeholder="Correo electrónico" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-gold-400">
+                <div class="relative">
+                    <input type="password" id="loginPassword" required placeholder="Contraseña" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl pl-3.5 pr-11 py-2.5 text-sm text-white outline-none focus:border-gold-400">
+                    <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" aria-label="Mostrar u ocultar contraseña" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-gold-400 text-sm font-bold">👁</button>
+                </div>
+                <button type="submit" class="w-full gold-btn font-extrabold py-3 rounded-xl text-sm">Entrar a mi negocio</button>
+            </form>
+            <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-3">
+                <input type="text" id="regBusinessName" required placeholder="Nombre del negocio (ej. Parrilla & Bar El Tigre)" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-gold-400">
+                <input type="email" id="regEmail" required placeholder="Correo electrónico" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-gold-400">
+                <div class="relative">
+                    <input type="password" id="regPassword" required minlength="6" placeholder="Contraseña (mín. 6 caracteres)" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl pl-3.5 pr-11 py-2.5 text-sm text-white outline-none focus:border-gold-400">
+                    <button type="button" onclick="togglePasswordVisibility('regPassword', this)" aria-label="Mostrar u ocultar contraseña" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-gold-400 text-sm font-bold">👁</button>
+                </div>
+                <button type="submit" class="w-full gold-btn font-extrabold py-3 rounded-xl text-sm">Crear cuenta</button>
             </form>
         </div>
-    </div>
 
-    <div id="appShell" class="hidden min-h-screen pb-20">
-        <header class="sticky top-0 z-30 bg-charcoal-950/95 border-b border-gold-500/25 px-4 py-3 flex items-center justify-between">
-            <div>
-                <p id="headerBusinessName" class="text-sm font-extrabold text-white">Los Cócteles de Willian</p>
-                <p id="headerSubInfo" class="text-[10px] text-zinc-400">El Tigre, Anzoátegui</p>
-            </div>
-            <button onclick="handleLogout()" class="px-3 py-1.5 rounded-xl bg-charcoal-850 border border-zinc-700 text-xs text-zinc-200">Salir</button>
-        </header>
-        <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
-            <div class="burgundy-hero rounded-3xl p-4 space-y-2">
-                <p id="dashGreeting" class="text-base font-extrabold text-white">¡Hola, Willian!</p>
-                <p id="todayDateLabel" class="text-xs text-rose-100/80"></p>
-                <div class="flex items-center gap-2 bg-charcoal-950/75 rounded-2xl p-2">
-                    <span class="text-xs font-bold text-gold-300 pl-2">1 USD = Bs.</span>
-                    <input type="number" step="0.01" id="dashRateInput" class="w-full bg-transparent text-white font-extrabold text-sm px-2 py-1 outline-none">
-                    <button onclick="saveRateFromDashboard()" class="gold-btn px-3.5 py-2 rounded-xl text-xs font-extrabold">Guardar</button>
+        <!-- ==================== MODO DUEÑO ==================== -->
+        <div id="ownerMode" class="hidden space-y-4">
+            <!-- Dueño: Dashboard -->
+            <section id="oview-dashboard" class="space-y-4">
+                <div class="burgundy-hero rounded-3xl p-4 space-y-3">
+                    <div>
+                        <p id="dashGreeting" class="text-base font-extrabold text-white">¡Hola, Willian!</p>
+                        <p id="todayDateLabel" class="text-xs text-rose-100/80 capitalize"></p>
+                    </div>
+                    <div class="flex items-center gap-2 bg-charcoal-950/75 rounded-2xl p-2">
+                        <span class="text-xs font-bold text-gold-300 pl-2 whitespace-nowrap">1 USD = Bs.</span>
+                        <input type="number" step="0.01" id="dashRateInput" class="w-full bg-transparent text-white font-extrabold text-sm px-2 py-1 outline-none">
+                        <button onclick="saveRateFromDashboard()" class="gold-btn px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0">Guardar</button>
+                    </div>
                 </div>
-            </div>
-        </main>
-    </div>
 
-    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 -translate-y-4 opacity-0 pointer-events-none z-50 px-4 py-2 rounded-xl bg-charcoal-850 border border-gold-500/50 text-gold-300 text-xs font-bold transition-all">Listo</div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="luxury-card rounded-2xl p-3.5">
+                        <p class="text-[10px] uppercase text-zinc-400 font-bold">Ventas / Cotiz.</p>
+                        <p id="kpiSales" class="text-lg font-extrabold text-gold-400 mt-1">$0.00</p>
+                        <p id="kpiSalesBs" class="text-xs text-zinc-400 mt-0.5">Bs. 0,00</p>
+                    </div>
+                    <div class="luxury-card rounded-2xl p-3.5">
+                        <p class="text-[10px] uppercase text-zinc-400 font-bold">Eventos Activos</p>
+                        <p id="kpiEvents" class="text-lg font-extrabold text-white mt-1">0</p>
+                        <p class="text-xs text-zinc-400 mt-0.5">Confirmados / Cotizados</p>
+                    </div>
+                    <div class="luxury-card rounded-2xl p-3.5">
+                        <p class="text-[10px] uppercase text-zinc-400 font-bold">Stock Bajo</p>
+                        <p id="kpiLowStock" class="text-lg font-extrabold text-rose-400 mt-1">0</p>
+                        <p class="text-xs text-zinc-400 mt-0.5">Insumos y cortes</p>
+                    </div>
+                    <button onclick="toggleConverter()" class="luxury-card rounded-2xl p-3.5 text-left hover:border-gold-400/60 transition">
+                        <p class="text-[10px] uppercase text-gold-400 font-bold">Calculadora</p>
+                        <p class="text-sm font-extrabold text-white mt-1">Conversor USD/Bs.</p>
+                        <p class="text-xs text-zinc-400 mt-0.5">Toca para abrir</p>
+                    </button>
+                </div>
+
+                <div id="converterBox" class="hidden luxury-card rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-extrabold uppercase text-gold-400">Conversor rápido</h3>
+                        <button onclick="toggleConverter()" class="text-xs text-zinc-400">Cerrar</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="calcUsd" type="number" step="0.01" placeholder="Monto USD" oninput="convertFromUsd()" class="bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        <input id="calcBs" type="number" step="0.01" placeholder="Monto Bs." oninput="convertFromBs()" class="bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dueño: Ventas y Eventos -->
+            <section id="oview-operacion" class="hidden space-y-4">
+                <div class="luxury-card rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-extrabold text-gold-400">Registrar venta / cotización</h2>
+                    <input id="saleConcept" placeholder="Ej. Servicio 50 cócteles" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="saleAmountUsd" type="number" step="0.01" placeholder="Monto USD" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        <select id="saleStatus" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                            <option value="Vendido">Vendido</option>
+                            <option value="Cotizado">Cotizado</option>
+                        </select>
+                    </div>
+                    <button onclick="addSale()" class="w-full gold-btn py-2.5 rounded-xl text-xs font-extrabold">Guardar venta</button>
+                </div>
+                <div id="salesList" class="space-y-2"></div>
+
+                <div class="luxury-card rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-extrabold text-gold-400">Agenda de eventos</h2>
+                    <input id="eventTitle" placeholder="Nombre del evento / cliente" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="eventDate" type="date" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        <select id="eventStatus" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                            <option value="Confirmado">Confirmado</option>
+                            <option value="Cotizado">Cotizado</option>
+                        </select>
+                    </div>
+                    <button onclick="addEventItem()" class="w-full gold-btn py-2.5 rounded-xl text-xs font-extrabold">Guardar evento</button>
+                </div>
+                <div id="eventsList" class="space-y-2"></div>
+            </section>
+
+            <!-- Dueño: Inventario (Insumos + Cortes de carne) -->
+            <section id="oview-stock" class="hidden space-y-4">
+                <div class="luxury-card rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-extrabold text-gold-400">Insumos de barra</h2>
+                    <input id="invName" placeholder="Ej. Ron blanco, Hielo, Limón" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="invQty" type="number" placeholder="Cantidad actual" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        <input id="invMin" type="number" placeholder="Mínimo alerta (ej. 3)" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    </div>
+                    <button onclick="addInventoryItem()" class="w-full gold-btn py-2.5 rounded-xl text-xs font-extrabold">Agregar insumo</button>
+                </div>
+                <div id="inventoryList" class="space-y-2"></div>
+
+                <div class="luxury-card rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-extrabold text-gold-400">Cortes de carne (Parrilla / BBQ)</h2>
+                    <input id="cutName" placeholder="Ej. Punta trasera, Picaña, Costilla" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <div class="grid grid-cols-3 gap-2">
+                        <input id="cutWeightKg" type="number" step="0.1" placeholder="Peso (kg)" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        <input id="cutPriceKg" type="number" step="0.01" placeholder="USD / kg" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        <input id="cutMinKg" type="number" step="0.5" placeholder="Mín kg" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    </div>
+                    <button onclick="addMeatCut()" class="w-full gold-btn py-2.5 rounded-xl text-xs font-extrabold">Guardar corte</button>
+                </div>
+                <div id="cutsList" class="space-y-2"></div>
+            </section>
+
+            <!-- Dueño: Catálogo CMS (Servicios, Paquetes, Cócteles) -->
+            <section id="oview-catalogo" class="hidden space-y-4">
+                <div class="luxury-card rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-extrabold text-gold-400">Servicios de barra</h2>
+                    <input id="serviceName" placeholder="Ej. Barra móvil 4 horas, Bartender VIP" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="servicePriceUsd" type="number" step="0.01" placeholder="Precio USD" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        <input id="serviceDuration" placeholder="Duración (ej. 4h)" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    </div>
+                    <button onclick="addServiceItem()" class="w-full gold-btn py-2.5 rounded-xl text-xs font-extrabold">Guardar servicio</button>
+                </div>
+                <div id="servicesList" class="space-y-2"></div>
+
+                <div class="luxury-card rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-extrabold text-gold-400">Paquetes para eventos</h2>
+                    <input id="packageName" placeholder="Ej. Paquete Gold 50 invitados" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="packagePriceUsd" type="number" step="0.01" placeholder="Precio USD" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        <input id="packageIncludes" placeholder="Incluye (ej. 6 cócteles + hielo)" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    </div>
+                    <button onclick="addPackageItem()" class="w-full gold-btn py-2.5 rounded-xl text-xs font-extrabold">Guardar paquete</button>
+                </div>
+                <div id="packagesList" class="space-y-2"></div>
+
+                <div class="luxury-card rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-extrabold text-gold-400">Cócteles de la carta</h2>
+                    <input id="cocktailName" placeholder="Ej. Mojito Clásico, Negroni, Margarita" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="cocktailPriceUsd" type="number" step="0.01" placeholder="Precio USD" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        <input id="cocktailNotes" placeholder="Base / notas" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    </div>
+                    <button onclick="addCocktailItem()" class="w-full gold-btn py-2.5 rounded-xl text-xs font-extrabold">Guardar cóctel</button>
+                </div>
+                <div id="cocktailsList" class="space-y-2"></div>
+            </section>
+
+            <!-- Dueño: Perfil y enlace de cliente -->
+            <section id="oview-perfil" class="hidden space-y-3">
+                <div class="luxury-card rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-extrabold text-gold-400">Enlace público para clientes</h2>
+                    <p class="text-[11px] text-zinc-400">Comparte este enlace para que tus clientes vean tu catálogo y coticen por WhatsApp:</p>
+                    <div class="flex gap-2">
+                        <input id="shareCatalogUrl" readonly class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-gold-300 outline-none">
+                        <button onclick="copyCatalogLink()" class="gold-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0">Copiar</button>
+                    </div>
+                </div>
+
+                <div class="luxury-card rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-extrabold text-gold-400">Perfil del negocio</h2>
+                    <input id="profOwner" placeholder="Nombre del bartender / dueño" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <input id="profBusinessName" placeholder="Nombre del negocio" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <input id="profCity" placeholder="Ciudad / Estado" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <input id="profPhone" placeholder="WhatsApp (ej. 584140000000)" class="w-full bg-charcoal-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <button onclick="saveProfile()" class="w-full gold-btn py-2.5 rounded-xl text-xs font-extrabold">Guardar perfil</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Bottom Nav: Cliente (4 tabs) -->
+    <nav id="clientNav" class="fixed bottom-0 inset-x-0 z-30 bg-charcoal-950/95 border-t border-zinc-800 px-2 py-1.5 grid grid-cols-4 text-[10px] font-bold text-zinc-400">
+        <button data-cnav="inicio" onclick="switchClientView('inicio')" class="nav-active py-1.5">Inicio</button>
+        <button data-cnav="catalogo" onclick="switchClientView('catalogo')" class="py-1.5">Catálogo</button>
+        <button data-cnav="cotizador" onclick="switchClientView('cotizador')" class="py-1.5">Cotizar (<span id="quoteBadge">0</span>)</button>
+        <button data-cnav="info" onclick="switchClientView('info')" class="py-1.5">Reservas</button>
+    </nav>
+
+    <!-- Bottom Nav: Dueño (5 tabs) -->
+    <nav id="ownerNav" class="hidden fixed bottom-0 inset-x-0 z-30 bg-charcoal-950/95 border-t border-zinc-800 px-1 py-1.5 grid grid-cols-5 text-[10px] font-bold text-zinc-400">
+        <button data-onav="dashboard" onclick="switchOwnerView('dashboard')" class="nav-active py-1.5">Panel</button>
+        <button data-onav="operacion" onclick="switchOwnerView('operacion')" class="py-1.5">Ventas</button>
+        <button data-onav="stock" onclick="switchOwnerView('stock')" class="py-1.5">Stock</button>
+        <button data-onav="catalogo" onclick="switchOwnerView('catalogo')" class="py-1.5">Catálogo</button>
+        <button data-onav="perfil" onclick="switchOwnerView('perfil')" class="py-1.5">Perfil</button>
+    </nav>
+
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none z-50 px-4 py-2 rounded-xl bg-charcoal-850 border border-gold-500/50 text-gold-300 text-xs font-bold transition-opacity">Listo</div>
+
+    <script>
+        // PWA Manifest embebido con PNG sólido (compatible con Android/Chrome e iOS/Safari)
+        (function setupEmbeddedPWA() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // Fondo oscuro sólido
+            ctx.fillStyle = '#0f0f12';
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Círculo burdeos con borde dorado
+            ctx.beginPath();
+            ctx.arc(256, 256, 185, 0, Math.PI * 2);
+            ctx.fillStyle = '#6b1d2f';
+            ctx.fill();
+            ctx.lineWidth = 16;
+            ctx.strokeStyle = '#f0c850';
+            ctx.stroke();
+
+            // Monograma BP
+            ctx.fillStyle = '#f7de8a';
+            ctx.font = '800 156px Inter, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('BP', 256, 266);
+
+            const pngUrl = canvas.toDataURL('image/png');
+
+            const iconLink = document.createElement('link');
+            iconLink.rel = 'icon';
+            iconLink.type = 'image/png';
+            iconLink.href = pngUrl;
+            document.head.appendChild(iconLink);
+
+            const appleLink = document.createElement('link');
+            appleLink.rel = 'apple-touch-icon';
+            appleLink.sizes = '512x512';
+            appleLink.href = pngUrl;
+            document.head.appendChild(appleLink);
+
+            const manifest = {
+                name: 'BarPro · Coctelería, Parrilla y Eventos',
+                short_name: 'BarPro',
+                start_url: window.location.href,
+                scope: './',
+                display: 'standalone',
+                background_color: '#0f0f12',
+                theme_color: '#0f0f12',
+                icons: [
+                    { src: pngUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                    { src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any' }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.href = URL.createObjectURL(blob);
+            document.head.appendChild(manifestLink);
+        })();
+
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('installAppBtn');
+            if (btn) btn.classList.remove('hidden');
+        });
+
+        window.triggerInstallPrompt = async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            document.getElementById('installAppBtn').classList.add('hidden');
+        };
+    </script>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -91,37 +483,358 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
+
+        const params = new URLSearchParams(window.location.search);
+        const publicBusinessUid = params.get('negocio');
+
         let currentUser = null;
-        let rate = 52.00;
+        let mode = 'client';
+        let catalogFilter = 'todos';
+        let quoteItems = [];
+
+        let state = {
+            rate: 52.00,
+            profile: { owner: 'Willian', businessName: 'Los Cócteles de Willian', city: 'El Tigre, Anzoátegui', phone: '584140000000' },
+            sales: [],
+            inventory: [],
+            events: [],
+            services: [
+                { name: 'Barra móvil 4 horas', priceUsd: 120, duration: '4h' },
+                { name: 'Bartender VIP', priceUsd: 60, duration: 'Evento' }
+            ],
+            packages: [
+                { name: 'Paquete Gold 50 invitados', priceUsd: 280, includes: '6 cócteles + hielo + cristalería' }
+            ],
+            cocktails: [
+                { name: 'Mojito Clásico', priceUsd: 6, notes: 'Ron blanco, hierbabuena, lima' },
+                { name: 'Margarita', priceUsd: 7, notes: 'Tequila, triple sec, limón' }
+            ],
+            cuts: [
+                { name: 'Punta trasera', weightKg: 4.0, priceKg: 11.5, minKg: 2.0 }
+            ]
+        };
 
         function showToast(msg) {
             const t = document.getElementById('toast');
             t.textContent = msg;
-            t.classList.add('toast-show');
-            setTimeout(() => t.classList.remove('toast-show'), 2200);
+            t.classList.remove('opacity-0');
+            setTimeout(() => t.classList.add('opacity-0'), 2000);
         }
 
-        onAuthStateChanged(auth, async (user) => {
-            document.getElementById('loadingScreen').classList.add('hidden');
-            currentUser = user;
-            if (user) {
-                document.getElementById('authScreen').classList.add('hidden');
-                document.getElementById('appShell').classList.remove('hidden');
-                const ref = doc(db, 'artifacts', 'barpro-b5e88', 'users', user.uid, 'data', 'workspace');
-                const snap = await getDoc(ref);
+        function applyRemoteState(data) {
+            if (!data) return;
+            state = {
+                rate: Number(data.rate) || state.rate,
+                profile: { ...state.profile, ...(data.profile || {}) },
+                sales: Array.isArray(data.sales) ? data.sales : [],
+                inventory: Array.isArray(data.inventory) ? data.inventory : [],
+                events: Array.isArray(data.events) ? data.events : [],
+                services: Array.isArray(data.services) ? data.services : state.services,
+                packages: Array.isArray(data.packages) ? data.packages : state.packages,
+                cocktails: Array.isArray(data.cocktails) ? data.cocktails : state.cocktails,
+                cuts: Array.isArray(data.cuts) ? data.cuts : state.cuts
+            };
+        }
+
+        async function loadPublicCatalogIfNeeded() {
+            const targetUid = publicBusinessUid || (currentUser ? currentUser.uid : null);
+            if (!targetUid) return;
+            try {
+                const snap = await getDoc(doc(db, 'artifacts', 'barpro-b5e88', 'public_catalogs', targetUid));
                 if (snap.exists()) {
-                    const d = snap.data();
-                    rate = Number(d.rate) || 52.00;
-                    document.getElementById('headerBusinessName').textContent = d.profile?.businessName || 'Los Cócteles de Willian';
-                    document.getElementById('headerSubInfo').textContent = d.profile?.city || 'El Tigre, Anzoátegui';
+                    const pub = snap.data();
+                    state.rate = Number(pub.rate) || state.rate;
+                    state.profile = { ...state.profile, ...(pub.profile || {}) };
+                    state.services = Array.isArray(pub.services) ? pub.services : state.services;
+                    state.packages = Array.isArray(pub.packages) ? pub.packages : state.packages;
+                    state.cocktails = Array.isArray(pub.cocktails) ? pub.cocktails : state.cocktails;
+                    state.cuts = Array.isArray(pub.cuts) ? pub.cuts : state.cuts;
                 }
-                document.getElementById('dashRateInput').value = rate;
-                document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString('es-VE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-            } else {
-                document.getElementById('appShell').classList.add('hidden');
-                document.getElementById('authScreen').classList.remove('hidden');
+            } catch (_) {}
+        }
+
+        async function persist() {
+            if (!currentUser) return;
+            await setDoc(doc(db, 'artifacts', 'barpro-b5e88', 'users', currentUser.uid, 'data', 'workspace'), state, { merge: true });
+            try {
+                await setDoc(doc(db, 'artifacts', 'barpro-b5e88', 'public_catalogs', currentUser.uid), {
+                    rate: state.rate,
+                    profile: state.profile,
+                    services: state.services,
+                    packages: state.packages,
+                    cocktails: state.cocktails,
+                    cuts: state.cuts
+                }, { merge: true });
+            } catch (_) {}
+        }
+
+        function updateShareUrl() {
+            const input = document.getElementById('shareCatalogUrl');
+            if (!input) return;
+            const base = `${window.location.origin}${window.location.pathname}`;
+            input.value = currentUser ? `${base}?negocio=${currentUser.uid}` : base;
+        }
+
+        window.copyCatalogLink = async () => {
+            const input = document.getElementById('shareCatalogUrl');
+            if (!input || !input.value) return;
+            try {
+                await navigator.clipboard.writeText(input.value);
+                showToast('Enlace copiado');
+            } catch (_) {
+                input.select();
+                document.execCommand('copy');
+                showToast('Enlace copiado');
             }
-        });
+        };
+
+        function syncModeUI() {
+            const isOwner = mode === 'owner';
+            document.getElementById('clientMode').classList.toggle('hidden', isOwner);
+            document.getElementById('clientNav').classList.toggle('hidden', isOwner);
+            document.getElementById('ownerNav').classList.toggle('hidden', !isOwner);
+            document.getElementById('modeToggleBtn').textContent = isOwner ? 'Modo Cliente' : 'Acceso Dueño';
+
+            if (isOwner && !currentUser) {
+                document.getElementById('ownerAuthBox').classList.remove('hidden');
+                document.getElementById('ownerMode').classList.add('hidden');
+                document.getElementById('logoutBtn').classList.add('hidden');
+            } else if (isOwner && currentUser) {
+                document.getElementById('ownerAuthBox').classList.add('hidden');
+                document.getElementById('ownerMode').classList.remove('hidden');
+                document.getElementById('logoutBtn').classList.remove('hidden');
+            } else {
+                document.getElementById('ownerAuthBox').classList.add('hidden');
+                document.getElementById('ownerMode').classList.add('hidden');
+                document.getElementById('logoutBtn').classList.add('hidden');
+            }
+            updateShareUrl();
+        }
+
+        window.toggleMode = () => {
+            mode = mode === 'client' ? 'owner' : 'client';
+            syncModeUI();
+            renderAll();
+        };
+
+        window.switchClientView = (view) => {
+            ['inicio', 'catalogo', 'cotizador', 'info'].forEach(v => {
+                document.getElementById(`cview-${v}`).classList.toggle('hidden', v !== view);
+                document.querySelector(`[data-cnav="${v}"]`).classList.toggle('nav-active', v === view);
+            });
+        };
+
+        window.switchOwnerView = (view) => {
+            ['dashboard', 'operacion', 'stock', 'catalogo', 'perfil'].forEach(v => {
+                document.getElementById(`oview-${v}`).classList.toggle('hidden', v !== view);
+                document.querySelector(`[data-onav="${v}"]`).classList.toggle('nav-active', v === view);
+            });
+        };
+
+        window.setCatalogFilter = (filter) => {
+            catalogFilter = filter;
+            document.querySelectorAll('.cfilter-btn').forEach(btn => {
+                const active = btn.dataset.cfilter === filter;
+                btn.className = `cfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${active ? 'gold-btn' : 'bg-charcoal-850 text-zinc-300'}`;
+            });
+            renderClientCatalog();
+        };
+
+        window.addToQuote = (type, name, priceUsd) => {
+            quoteItems.push({ type, name, priceUsd: Number(priceUsd || 0) });
+            document.getElementById('quoteBadge').textContent = `${quoteItems.length}`;
+            recalcQuote();
+            showToast('Agregado al cotizador');
+        };
+
+        window.removeQuoteItem = (idx) => {
+            quoteItems.splice(idx, 1);
+            document.getElementById('quoteBadge').textContent = `${quoteItems.length}`;
+            recalcQuote();
+        };
+
+        window.clearQuote = () => {
+            quoteItems = [];
+            document.getElementById('quoteBadge').textContent = '0';
+            recalcQuote();
+        };
+
+        function recalcQuote() {
+            const totalUsd = quoteItems.reduce((acc, item) => acc + Number(item.priceUsd || 0), 0);
+            const totalBs = totalUsd * Number(state.rate || 0);
+            document.getElementById('quoteTotalUsd').textContent = `$${totalUsd.toFixed(2)}`;
+            document.getElementById('quoteTotalBs').textContent = `Bs. ${totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('quoteItemsList').innerHTML = quoteItems.length
+                ? quoteItems.map((q, idx) => `
+                    <div class="flex items-center justify-between bg-charcoal-950 rounded-xl px-3 py-2 border border-zinc-800">
+                        <span class="truncate">${q.name}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-gold-300 font-bold">$${Number(q.priceUsd).toFixed(2)}</span>
+                            <button onclick="removeQuoteItem(${idx})" class="text-rose-400">✕</button>
+                        </div>
+                    </div>
+                `).join('')
+                : '<p class="text-zinc-500">Agrega paquetes, servicios o cortes desde el Catálogo.</p>';
+        }
+
+        window.sendQuoteWhatsApp = () => {
+            const name = document.getElementById('quoteClientName').value.trim() || 'Cliente';
+            const guests = document.getElementById('quoteGuests').value || '50';
+            const date = document.getElementById('quoteDate').value || 'Por definir';
+            const zone = document.getElementById('quoteZone').value.trim() || 'Por definir';
+            const totalUsd = quoteItems.reduce((acc, item) => acc + Number(item.priceUsd || 0), 0);
+            const lines = quoteItems.map(q => `- ${q.name} ($${Number(q.priceUsd).toFixed(2)})`).join('\n');
+            const text = `Hola ${state.profile.businessName}, soy ${name}. Quiero cotizar un evento para ${guests} invitados (${date}, ${zone}):\n${lines || '- Consulta general'}\nTotal estimado: $${totalUsd.toFixed(2)}`;
+            const phone = (state.profile.phone || '').replace(/\D/g, '');
+            const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        };
+
+        function renderClientCatalog() {
+            const rows = [];
+            if (catalogFilter === 'todos' || catalogFilter === 'paquetes') {
+                state.packages.forEach(p => rows.push({ type: 'Paquete', name: p.name, desc: p.includes || '', price: p.priceUsd }));
+            }
+            if (catalogFilter === 'todos' || catalogFilter === 'servicios') {
+                state.services.forEach(s => rows.push({ type: 'Servicio', name: s.name, desc: s.duration || '', price: s.priceUsd }));
+            }
+            if (catalogFilter === 'todos' || catalogFilter === 'cocteles') {
+                state.cocktails.forEach(c => rows.push({ type: 'Cóctel', name: c.name, desc: c.notes || '', price: c.priceUsd }));
+            }
+            if (catalogFilter === 'todos' || catalogFilter === 'cortes') {
+                state.cuts.forEach(c => rows.push({ type: 'Corte / kg', name: c.name, desc: `Disp: ${Number(c.weightKg || 0).toFixed(1)} kg`, price: c.priceKg }));
+            }
+
+            document.getElementById('clientCatalogList').innerHTML = rows.map(r => `
+                <div class="luxury-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-[9px] uppercase font-bold text-gold-400">${r.type}</span>
+                        <p class="text-sm font-bold text-white truncate">${r.name}</p>
+                        <p class="text-[11px] text-zinc-400 truncate">${r.desc}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-sm font-extrabold text-gold-300">$${Number(r.price || 0).toFixed(2)}</span>
+                        <button onclick="addToQuote('${r.type}', '${r.name.replace(/'/g, '')}', ${Number(r.price || 0)})" class="gold-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold">+ Cotizar</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAll() {
+            document.getElementById('headerBusinessName').textContent = state.profile.businessName || 'BarPro';
+            document.getElementById('headerSubInfo').innerHTML = `${state.profile.city || 'El Tigre, Anzoátegui'} · Tasa: <span id="headerRateLabel">${Number(state.rate || 0).toFixed(2)}</span> Bs/USD`;
+            document.getElementById('dashGreeting').textContent = `¡Hola, ${state.profile.owner || 'Willian'}!`;
+            document.getElementById('profOwner').value = state.profile.owner || '';
+            document.getElementById('profBusinessName').value = state.profile.businessName || '';
+            document.getElementById('profCity').value = state.profile.city || '';
+            document.getElementById('profPhone').value = state.profile.phone || '';
+            document.getElementById('dashRateInput').value = state.rate;
+            document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString('es-VE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+            document.getElementById('cCountPackages').textContent = `${state.packages.length}`;
+            document.getElementById('cCountCuts').textContent = `${state.cuts.length}`;
+            document.getElementById('cInfoBusiness').textContent = state.profile.businessName || 'BarPro';
+            document.getElementById('cInfoCity').textContent = state.profile.city || 'El Tigre, Anzoátegui';
+            document.getElementById('cInfoPhone').textContent = state.profile.phone || 'Por configurar';
+
+            const highlights = [
+                ...state.packages.slice(0, 2).map(p => ({ tag: 'Paquete', name: p.name, price: p.priceUsd })),
+                ...state.cocktails.slice(0, 2).map(c => ({ tag: 'Cóctel', name: c.name, price: c.priceUsd }))
+            ];
+            document.getElementById('clientHighlights').innerHTML = highlights.map(h => `
+                <div class="flex items-center justify-between bg-charcoal-950 rounded-xl px-3 py-2 border border-zinc-800">
+                    <div><span class="text-[10px] text-gold-400 font-bold mr-1.5">${h.tag}</span><span class="text-white font-semibold">${h.name}</span></div>
+                    <span class="text-gold-300 font-extrabold">$${Number(h.price || 0).toFixed(2)}</span>
+                </div>
+            `).join('');
+            renderClientCatalog();
+            recalcQuote();
+
+            const totalSales = state.sales.reduce((acc, s) => acc + Number(s.amountUsd || 0), 0);
+            const totalBs = totalSales * Number(state.rate || 0);
+            const lowInv = state.inventory.filter(i => Number(i.qty) <= Number(i.minQty ?? 3)).length;
+            const lowCuts = state.cuts.filter(c => Number(c.weightKg) <= Number(c.minKg ?? 2)).length;
+            document.getElementById('kpiSales').textContent = `$${totalSales.toFixed(2)}`;
+            document.getElementById('kpiSalesBs').textContent = `Bs. ${totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('kpiEvents').textContent = `${state.events.length}`;
+            document.getElementById('kpiLowStock').textContent = `${lowInv + lowCuts}`;
+
+            document.getElementById('salesList').innerHTML = state.sales.map((s, idx) => `
+                <div class="luxury-card rounded-2xl p-3 flex items-center justify-between gap-2 text-sm">
+                    <div class="min-w-0"><p class="font-bold text-white truncate">${s.concept}</p><p class="text-[11px] text-zinc-400">${s.status || 'Vendido'}</p></div>
+                    <div class="flex items-center gap-2 shrink-0"><span class="text-gold-400 font-bold">$${Number(s.amountUsd).toFixed(2)}</span><button onclick="deleteSale(${idx})" class="text-xs text-rose-400 px-1.5">✕</button></div>
+                </div>
+            `).join('');
+
+            document.getElementById('inventoryList').innerHTML = state.inventory.map((i, idx) => {
+                const isLow = Number(i.qty) <= Number(i.minQty ?? 3);
+                return `<div class="luxury-card rounded-2xl p-3 flex items-center justify-between gap-2 text-sm">
+                    <div class="min-w-0"><p class="font-bold text-white truncate">${i.name}</p><p class="text-[11px] ${isLow ? 'text-rose-400 font-bold' : 'text-zinc-400'}">${isLow ? 'Stock bajo' : 'Disponible'} · Mín: ${i.minQty ?? 3}</p></div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="adjustInventory(${idx}, -1)" class="w-7 h-7 rounded-lg bg-charcoal-950 border border-zinc-700 font-bold">-</button>
+                        <span class="w-8 text-center font-extrabold text-gold-300">${i.qty}</span>
+                        <button onclick="adjustInventory(${idx}, 1)" class="w-7 h-7 rounded-lg bg-charcoal-950 border border-zinc-700 font-bold">+</button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('eventsList').innerHTML = state.events.map((e, idx) => `
+                <div class="luxury-card rounded-2xl p-3 flex items-center justify-between gap-2 text-sm">
+                    <div class="min-w-0"><p class="font-bold text-white truncate">${e.title}</p><p class="text-[11px] text-gold-300">${e.status || 'Confirmado'} · ${e.date || 'Sin fecha'}</p></div>
+                    <button onclick="deleteEvent(${idx})" class="text-xs text-rose-400 px-1.5 shrink-0">✕</button>
+                </div>
+            `).join('');
+
+            document.getElementById('servicesList').innerHTML = state.services.map((srv, idx) => `
+                <div class="luxury-card rounded-2xl p-3 flex items-center justify-between gap-2 text-sm">
+                    <div class="min-w-0"><p class="font-bold text-white truncate">${srv.name}</p><p class="text-[11px] text-zinc-400 truncate">${srv.duration || 'Servicio'}</p></div>
+                    <div class="flex items-center gap-2 shrink-0"><span class="text-gold-400 font-bold">$${Number(srv.priceUsd || 0).toFixed(2)}</span><button onclick="deleteService(${idx})" class="text-xs text-rose-400 px-1.5">✕</button></div>
+                </div>
+            `).join('');
+
+            document.getElementById('packagesList').innerHTML = state.packages.map((pkg, idx) => `
+                <div class="luxury-card rounded-2xl p-3 flex items-center justify-between gap-2 text-sm">
+                    <div class="min-w-0"><p class="font-bold text-white truncate">${pkg.name}</p><p class="text-[11px] text-zinc-400 truncate">${pkg.includes || 'Paquete'}</p></div>
+                    <div class="flex items-center gap-2 shrink-0"><span class="text-gold-400 font-bold">$${Number(pkg.priceUsd || 0).toFixed(2)}</span><button onclick="deletePackage(${idx})" class="text-xs text-rose-400 px-1.5">✕</button></div>
+                </div>
+            `).join('');
+
+            document.getElementById('cocktailsList').innerHTML = state.cocktails.map((c, idx) => `
+                <div class="luxury-card rounded-2xl p-3 flex items-center justify-between gap-2 text-sm">
+                    <div class="min-w-0"><p class="font-bold text-white truncate">${c.name}</p><p class="text-[11px] text-zinc-400 truncate">${c.notes || 'Cóctel'}</p></div>
+                    <div class="flex items-center gap-2 shrink-0"><span class="text-gold-400 font-bold">$${Number(c.priceUsd || 0).toFixed(2)}</span><button onclick="deleteCocktail(${idx})" class="text-xs text-rose-400 px-1.5">✕</button></div>
+                </div>
+            `).join('');
+
+            document.getElementById('cutsList').innerHTML = state.cuts.map((c, idx) => {
+                const isLow = Number(c.weightKg || 0) <= Number(c.minKg ?? 2);
+                return `<div class="luxury-card rounded-2xl p-3 flex items-center justify-between gap-2 text-sm">
+                    <div class="min-w-0"><p class="font-bold text-white truncate">${c.name}</p><p class="text-[11px] ${isLow ? 'text-rose-400 font-bold' : 'text-zinc-400'}">$${Number(c.priceKg || 0).toFixed(2)}/kg</p></div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="adjustMeatCut(${idx}, -0.5)" class="w-7 h-7 rounded-lg bg-charcoal-950 border border-zinc-700 font-bold">-</button>
+                        <span class="w-12 text-center font-extrabold text-gold-300">${Number(c.weightKg || 0).toFixed(1)}kg</span>
+                        <button onclick="adjustMeatCut(${idx}, 0.5)" class="w-7 h-7 rounded-lg bg-charcoal-950 border border-zinc-700 font-bold">+</button>
+                        <button onclick="deleteMeatCut(${idx})" class="text-xs text-rose-400 px-1">✕</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        window.switchAuthTab = (tab) => {
+            const isLogin = tab === 'login';
+            document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+            document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+            document.getElementById('tabLogin').className = `py-2 rounded-xl text-xs font-bold ${isLogin ? 'gold-btn' : 'text-zinc-400'}`;
+            document.getElementById('tabRegister').className = `py-2 rounded-xl text-xs font-bold ${!isLogin ? 'gold-btn' : 'text-zinc-400'}`;
+        };
+
+        window.togglePasswordVisibility = (inputId, btn) => {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+            btn.textContent = showing ? '👁' : '🙈';
+        };
 
         window.handleLogin = async (e) => {
             e.preventDefault();
@@ -135,15 +848,83 @@
             }
         };
 
-        window.handleLogout = async () => { await signOut(auth); };
-
-        window.saveRateFromDashboard = async () => {
-            const val = parseFloat(document.getElementById('dashRateInput').value);
-            if (!val || val <= 0 || !currentUser) return;
-            rate = val;
-            await setDoc(doc(db, 'artifacts', 'barpro-b5e88', 'users', currentUser.uid, 'data', 'workspace'), { rate }, { merge: true });
-            showToast('Tasa guardada');
+        window.handleRegister = async (e) => {
+            e.preventDefault();
+            const box = document.getElementById('authErrorBox');
+            box.classList.add('hidden');
+            try {
+                const cred = await createUserWithEmailAndPassword(auth, document.getElementById('regEmail').value.trim(), document.getElementById('regPassword').value);
+                state.profile.businessName = document.getElementById('regBusinessName').value.trim() || 'Mi Negocio';
+                await setDoc(doc(db, 'artifacts', 'barpro-b5e88', 'users', cred.user.uid, 'data', 'workspace'), state, { merge: true });
+                try {
+                    await setDoc(doc(db, 'artifacts', 'barpro-b5e88', 'public_catalogs', cred.user.uid), {
+                        rate: state.rate,
+                        profile: state.profile,
+                        services: state.services,
+                        packages: state.packages,
+                        cocktails: state.cocktails,
+                        cuts: state.cuts
+                    }, { merge: true });
+                } catch (_) {}
+            } catch (err) {
+                box.textContent = err.message || 'Error al registrar';
+                box.classList.remove('hidden');
+            }
         };
+
+        window.handleLogout = async () => { await signOut(auth); };
+        window.toggleConverter = () => { document.getElementById('converterBox').classList.toggle('hidden'); };
+        window.convertFromUsd = () => {
+            const usd = parseFloat(document.getElementById('calcUsd').value);
+            document.getElementById('calcBs').value = isNaN(usd) ? '' : (usd * Number(state.rate || 0)).toFixed(2);
+        };
+        window.convertFromBs = () => {
+            const bs = parseFloat(document.getElementById('calcBs').value);
+            const rate = Number(state.rate || 0);
+            document.getElementById('calcUsd').value = (isNaN(bs) || rate <= 0) ? '' : (bs / rate).toFixed(2);
+        };
+
+        window.saveRateFromDashboard = async () => { const v = parseFloat(document.getElementById('dashRateInput').value); if (!v || v <= 0) return; state.rate = v; renderAll(); await persist(); showToast('Tasa guardada'); };
+        window.addSale = async () => { const concept = document.getElementById('saleConcept').value.trim(); const amountUsd = parseFloat(document.getElementById('saleAmountUsd').value); const status = document.getElementById('saleStatus').value; if (!concept || !amountUsd) return; state.sales.unshift({ concept, amountUsd, status }); document.getElementById('saleConcept').value = ''; document.getElementById('saleAmountUsd').value = ''; renderAll(); await persist(); showToast('Venta guardada'); };
+        window.deleteSale = async (idx) => { state.sales.splice(idx, 1); renderAll(); await persist(); };
+        window.addInventoryItem = async () => { const name = document.getElementById('invName').value.trim(); const qty = parseFloat(document.getElementById('invQty').value); const minQty = parseFloat(document.getElementById('invMin').value); if (!name || isNaN(qty)) return; state.inventory.unshift({ name, qty, minQty: isNaN(minQty) ? 3 : minQty }); document.getElementById('invName').value = ''; document.getElementById('invQty').value = ''; document.getElementById('invMin').value = ''; renderAll(); await persist(); };
+        window.adjustInventory = async (idx, d) => { state.inventory[idx].qty = Math.max(0, Number(state.inventory[idx].qty || 0) + d); renderAll(); await persist(); };
+        window.addEventItem = async () => { const title = document.getElementById('eventTitle').value.trim(); const date = document.getElementById('eventDate').value; const status = document.getElementById('eventStatus').value; if (!title) return; state.events.unshift({ title, date, status }); document.getElementById('eventTitle').value = ''; renderAll(); await persist(); };
+        window.deleteEvent = async (idx) => { state.events.splice(idx, 1); renderAll(); await persist(); };
+        window.addServiceItem = async () => { const name = document.getElementById('serviceName').value.trim(); const priceUsd = parseFloat(document.getElementById('servicePriceUsd').value); const duration = document.getElementById('serviceDuration').value.trim(); if (!name || isNaN(priceUsd)) return; state.services.unshift({ name, priceUsd, duration }); document.getElementById('serviceName').value = ''; document.getElementById('servicePriceUsd').value = ''; document.getElementById('serviceDuration').value = ''; renderAll(); await persist(); };
+        window.deleteService = async (idx) => { state.services.splice(idx, 1); renderAll(); await persist(); };
+        window.addPackageItem = async () => { const name = document.getElementById('packageName').value.trim(); const priceUsd = parseFloat(document.getElementById('packagePriceUsd').value); const includes = document.getElementById('packageIncludes').value.trim(); if (!name || isNaN(priceUsd)) return; state.packages.unshift({ name, priceUsd, includes }); document.getElementById('packageName').value = ''; document.getElementById('packagePriceUsd').value = ''; document.getElementById('packageIncludes').value = ''; renderAll(); await persist(); };
+        window.deletePackage = async (idx) => { state.packages.splice(idx, 1); renderAll(); await persist(); };
+        window.addCocktailItem = async () => { const name = document.getElementById('cocktailName').value.trim(); const priceUsd = parseFloat(document.getElementById('cocktailPriceUsd').value); const notes = document.getElementById('cocktailNotes').value.trim(); if (!name || isNaN(priceUsd)) return; state.cocktails.unshift({ name, priceUsd, notes }); document.getElementById('cocktailName').value = ''; document.getElementById('cocktailPriceUsd').value = ''; document.getElementById('cocktailNotes').value = ''; renderAll(); await persist(); };
+        window.deleteCocktail = async (idx) => { state.cocktails.splice(idx, 1); renderAll(); await persist(); };
+        window.addMeatCut = async () => { const name = document.getElementById('cutName').value.trim(); const weightKg = parseFloat(document.getElementById('cutWeightKg').value); const priceKg = parseFloat(document.getElementById('cutPriceKg').value); const minKg = parseFloat(document.getElementById('cutMinKg').value); if (!name || isNaN(weightKg) || isNaN(priceKg)) return; state.cuts.unshift({ name, weightKg, priceKg, minKg: isNaN(minKg) ? 2 : minKg }); document.getElementById('cutName').value = ''; document.getElementById('cutWeightKg').value = ''; document.getElementById('cutPriceKg').value = ''; document.getElementById('cutMinKg').value = ''; renderAll(); await persist(); };
+        window.adjustMeatCut = async (idx, d) => { state.cuts[idx].weightKg = Math.max(0, Number(state.cuts[idx].weightKg || 0) + d); renderAll(); await persist(); };
+        window.deleteMeatCut = async (idx) => { state.cuts.splice(idx, 1); renderAll(); await persist(); };
+        window.saveProfile = async () => {
+            state.profile.owner = document.getElementById('profOwner').value.trim() || 'Willian';
+            state.profile.businessName = document.getElementById('profBusinessName').value.trim() || 'Los Cócteles de Willian';
+            state.profile.city = document.getElementById('profCity').value.trim() || 'El Tigre, Anzoátegui';
+            state.profile.phone = document.getElementById('profPhone').value.trim() || '';
+            renderAll(); await persist(); showToast('Perfil actualizado');
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            currentUser = user;
+            if (user) {
+                const snap = await getDoc(doc(db, 'artifacts', 'barpro-b5e88', 'users', user.uid, 'data', 'workspace'));
+                if (snap.exists()) applyRemoteState(snap.data());
+            }
+            if (publicBusinessUid) {
+                await loadPublicCatalogIfNeeded();
+            }
+            syncModeUI();
+            renderAll();
+        });
+
+        loadPublicCatalogIfNeeded().then(() => {
+            syncModeUI();
+            renderAll();
+        });
     </script>
 </body>
 </html>
